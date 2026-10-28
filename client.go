@@ -35,36 +35,37 @@ type Client struct {
 	userAgent  string
 	debug      bool
 	about      About
-	About             AboutService
-	ACL               ACLService
-	Analysis          AnalysisService
-	BOM               BOMService
-	Component         ComponentService
-	Config            ConfigService
-	Event             EventService
-	Extension         ExtensionService
-	Finding           FindingService
-	Health            HealthService
-	LDAP              LDAPService
-	License           LicenseService
-	LicenseGroup      LicenseGroupService
-	Metrics           MetricsService
-	Notification      NotificationService
-	OIDC              OIDCService
-	Permission        PermissionService
-	Policy            PolicyService
-	PolicyCondition   PolicyConditionService
-	PolicyViolation   PolicyViolationService
-	Project           ProjectService
-	ProjectProperty   ProjectPropertyService
-	Repository        RepositoryService
-	Secrets           SecretsService
-	Tag               TagService
-	Team              TeamService
-	User              UserService
-	VEX               VEXService
-	ViolationAnalysis ViolationAnalysisService
-	Vulnerability     VulnerabilityService
+
+	About               AboutService
+	ACL                 ACLService
+	Analysis            AnalysisService
+	BOM                 BOMService
+	Component           ComponentService
+	Config              ConfigService
+	Event               EventService
+	Extension           ExtensionService
+	Finding             FindingService
+	Health              HealthService
+	LDAP                LDAPService
+	License             LicenseService
+	LicenseGroup        LicenseGroupService
+	Metrics             MetricsService
+	Notification        NotificationService
+	OIDC                OIDCService
+	Permission          PermissionService
+	Policy              PolicyService
+	PolicyCondition     PolicyConditionService
+	PolicyViolation     PolicyViolationService
+	Project             ProjectService
+	ProjectProperty     ProjectPropertyService
+	Repository          RepositoryService
+	Secrets             SecretsService
+	Tag                 TagService
+	Team                TeamService
+	User                UserService
+	VEX                 VEXService
+	ViolationAnalysis   ViolationAnalysisService
+	Vulnerability       VulnerabilityService
 	VulnerabilityPolicy VulnerabilityPolicyService
 }
 
@@ -418,8 +419,9 @@ func (c Client) doRequest(req *http.Request, v interface{}) (a apiResponse, err 
 				return
 			}
 		default:
-			if contentType != "application/json" {
-				err = fmt.Errorf("expected application/json content-type, but received %s", contentType)
+			expectedContentTypes := []string{"application/json", "application/problem+json"}
+			if !sliceContains(expectedContentTypes, contentType) {
+				err = fmt.Errorf("expected %s content-type, but received %s", strings.Join(expectedContentTypes, ", "), contentType)
 				return
 			}
 			err = json.NewDecoder(res.Body).Decode(v)
