@@ -43,6 +43,7 @@ type Client struct {
 	Component           ComponentService
 	Config              ConfigService
 	Event               EventService
+	Extension           ExtensionService
 	Finding             FindingService
 	Health              HealthService
 	LDAP                LDAPService
@@ -58,6 +59,7 @@ type Client struct {
 	Project             ProjectService
 	ProjectProperty     ProjectPropertyService
 	Repository          RepositoryService
+	Secrets             SecretsService
 	Tag                 TagService
 	Team                TeamService
 	User                UserService
@@ -99,6 +101,7 @@ func NewClient(baseURL string, options ...ClientOption) (*Client, error) {
 	client.Component = ComponentService{client: &client}
 	client.Config = ConfigService{client: &client}
 	client.Event = EventService{client: &client}
+	client.Extension = ExtensionService{client: &client}
 	client.Finding = FindingService{client: &client}
 	client.Health = HealthService{client: &client}
 	client.LDAP = LDAPService{client: &client}
@@ -114,6 +117,7 @@ func NewClient(baseURL string, options ...ClientOption) (*Client, error) {
 	client.Project = ProjectService{client: &client}
 	client.ProjectProperty = ProjectPropertyService{client: &client}
 	client.Repository = RepositoryService{client: &client}
+	client.Secrets = SecretsService{client: &client}
 	client.Tag = TagService{client: &client}
 	client.Team = TeamService{client: &client}
 	client.User = UserService{client: &client}
@@ -179,7 +183,7 @@ func (c Client) newRequest(ctx context.Context, method, path string, options ...
 		return nil, err
 	}
 
-	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Accept", "application/json, application/problem+json")
 	req.Header.Set("User-Agent", c.userAgent)
 
 	for _, option := range options {
@@ -336,6 +340,18 @@ func withPageOptions(po PageOptions) requestOption {
 	}
 }
 
+type TotalCountType string
+
+const (
+	TotalCountTypeAtLeast TotalCountType = "AT_LEAST"
+	TotalCountTypeExact   TotalCountType = "EXACT"
+)
+
+type TotalCount struct {
+	Count uint64         `json:"count"`
+	Type  TotalCountType `json:"type"`
+}
+
 type SortOptions struct {
 	Name  string `json:"sortName"`
 	Order string `json:"sortOrder"`
@@ -386,7 +402,7 @@ func (c Client) doRequest(req *http.Request, v interface{}) (a apiResponse, err 
 		return
 	}
 
-	if v != nil {
+	if v != nil && res.StatusCode != http.StatusNoContent {
 		switch vt := v.(type) {
 		case *string:
 			if content, readErr := io.ReadAll(res.Body); readErr == nil {
