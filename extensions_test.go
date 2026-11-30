@@ -15,13 +15,13 @@ func TestExtensionsList(t *testing.T) {
 			PermissionSystemConfiguration,
 		},
 	})
-	points, err := client.Extension.ListExtensionPoints(ctx)
+	points, err := client.Extension.GetAllExtensionPoints(ctx)
 	require.NoError(t, err)
 	require.NotEmpty(t, points.Items)
 	require.Nil(t, points.NextPageToken)
 
 	for _, point := range points.Items {
-		extensions, err := client.Extension.ListExtensions(ctx, point.Name)
+		extensions, err := client.Extension.GetAllExtensions(ctx, point.Name)
 		require.NoError(t, err)
 		require.NotEmpty(t, extensions.Items)
 		require.Nil(t, extensions.NextPageToken)
@@ -39,11 +39,11 @@ func TestExtensionsConfig(t *testing.T) {
 			PermissionSystemConfiguration,
 		},
 	})
-	points, err := client.Extension.ListExtensionPoints(ctx)
+	points, err := client.Extension.GetAllExtensionPoints(ctx)
 	require.NoError(t, err)
 
 	for _, point := range points.Items {
-		extensions, err := client.Extension.ListExtensions(ctx, point.Name)
+		extensions, err := client.Extension.GetAllExtensions(ctx, point.Name)
 		require.NoError(t, err)
 		for _, extension := range extensions.Items {
 			if !extension.Configurable {
@@ -54,12 +54,12 @@ func TestExtensionsConfig(t *testing.T) {
 				ExtensionName:      extension.Name,
 			}
 			{
-				config, err := client.Extension.GetExtensionConfig(ctx, identity)
+				config, err := client.Extension.GetConfig(ctx, identity)
 				require.NoError(t, err)
 				require.NotZero(t, config)
 			}
 			{
-				schema, err := client.Extension.GetExtensionConfigSchema(ctx, identity)
+				schema, err := client.Extension.GetConfigSchema(ctx, identity)
 				require.NoError(t, err)
 				require.NotZero(t, schema.SchemaURL)
 				require.NotZero(t, schema.Schema)
@@ -80,7 +80,7 @@ func TestExtensionsConfigUpdate(t *testing.T) {
 		ExtensionPointName: "notification-publisher",
 		ExtensionName:      "email",
 	}
-	config, err := client.Extension.GetExtensionConfig(ctx, identity)
+	config, err := client.Extension.GetConfig(ctx, identity)
 	require.NoError(t, err)
 
 	sslEnabled, ok := config.Config["sslEnabled"].(bool)
@@ -90,10 +90,10 @@ func TestExtensionsConfigUpdate(t *testing.T) {
 	// Change
 	{
 		config.Config["sslEnabled"] = !sslEnabled
-		err = client.Extension.UpdateExtensionConfig(ctx, identity, config)
+		err = client.Extension.UpdateConfig(ctx, identity, config)
 		require.NoError(t, err)
 
-		updated, err := client.Extension.GetExtensionConfig(ctx, identity)
+		updated, err := client.Extension.GetConfig(ctx, identity)
 		require.NoError(t, err)
 
 		sslEnabledUpdated, ok := updated.Config["sslEnabled"].(bool)
@@ -103,10 +103,10 @@ func TestExtensionsConfigUpdate(t *testing.T) {
 	// Restore
 	{
 		config.Config["sslEnabled"] = sslEnabled
-		err = client.Extension.UpdateExtensionConfig(ctx, identity, config)
+		err = client.Extension.UpdateConfig(ctx, identity, config)
 		require.NoError(t, err)
 
-		updated, err := client.Extension.GetExtensionConfig(ctx, identity)
+		updated, err := client.Extension.GetConfig(ctx, identity)
 		require.NoError(t, err)
 
 		sslEnabledUpdated, ok := updated.Config["sslEnabled"].(bool)
@@ -115,10 +115,10 @@ func TestExtensionsConfigUpdate(t *testing.T) {
 	}
 	// No Change
 	{
-		err = client.Extension.UpdateExtensionConfig(ctx, identity, config)
+		err = client.Extension.UpdateConfig(ctx, identity, config)
 		require.EqualError(t, err, "api error (status: 304)")
 
-		unchanged, err := client.Extension.GetExtensionConfig(ctx, identity)
+		unchanged, err := client.Extension.GetConfig(ctx, identity)
 		require.NoError(t, err)
 
 		sslEnabledUnchanged, ok := unchanged.Config["sslEnabled"].(bool)
